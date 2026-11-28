@@ -1,4 +1,4 @@
-package com.fdelsert.interactivequeries;
+package com.fdelsert.kafkastreams.iq;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

@@ -1,4 +1,4 @@
-package com.fdelsert.interactivequeries.services;
+package com.fdelsert.kafkastreams.iq.services;
 
 import java.util.Collection;
 import java.util.Collections;

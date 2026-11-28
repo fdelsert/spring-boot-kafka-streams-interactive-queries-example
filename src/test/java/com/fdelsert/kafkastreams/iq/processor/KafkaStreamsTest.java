@@ -1,8 +1,8 @@
-package com.fdelsert.interactivequeries.processor;
+package com.fdelsert.kafkastreams.iq.processor;
 
-import static com.fdelsert.interactivequeries.config.TopicConfig.INPUT_TOPIC;
-import static com.fdelsert.interactivequeries.config.TopicConfig.OUTPUT_TOPIC;
-import static com.fdelsert.interactivequeries.processor.StreamProcessor.USER_TABLE;
+import static com.fdelsert.kafkastreams.iq.config.TopicConfig.INPUT_TOPIC;
+import static com.fdelsert.kafkastreams.iq.config.TopicConfig.OUTPUT_TOPIC;
+import static com.fdelsert.kafkastreams.iq.processor.StreamProcessor.USER_TABLE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Map;

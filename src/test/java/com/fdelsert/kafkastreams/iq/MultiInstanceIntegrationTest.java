@@ -1,6 +1,6 @@
-package com.fdelsert.interactivequeries;
+package com.fdelsert.kafkastreams.iq;
 
-import static com.fdelsert.interactivequeries.config.TopicConfig.INPUT_TOPIC;
+import static com.fdelsert.kafkastreams.iq.config.TopicConfig.INPUT_TOPIC;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;

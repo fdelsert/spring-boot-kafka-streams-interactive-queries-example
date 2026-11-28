@@ -1,4 +1,4 @@
-package com.fdelsert.interactivequeries.controller;
+package com.fdelsert.kafkastreams.iq.controller;
 
 import org.apache.kafka.streams.errors.InvalidStateStoreException;
 import org.apache.kafka.streams.errors.UnknownStateStoreException;

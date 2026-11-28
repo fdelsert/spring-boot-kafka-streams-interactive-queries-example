@@ -1,4 +1,4 @@
-package com.fdelsert.interactivequeries.avro;
+package com.fdelsert.kafkastreams.iq.avro;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

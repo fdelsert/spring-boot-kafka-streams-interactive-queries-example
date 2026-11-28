@@ -1,4 +1,4 @@
-package com.fdelsert.interactivequeries.avro;
+package com.fdelsert.kafkastreams.iq.avro;
 
 import java.nio.ByteBuffer;
 import java.util.Base64;

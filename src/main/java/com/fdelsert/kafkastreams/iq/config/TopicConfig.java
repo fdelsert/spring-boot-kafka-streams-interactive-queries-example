@@ -1,4 +1,4 @@
-package com.fdelsert.interactivequeries.config;
+package com.fdelsert.kafkastreams.iq.config;
 
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.beans.factory.annotation.Value;

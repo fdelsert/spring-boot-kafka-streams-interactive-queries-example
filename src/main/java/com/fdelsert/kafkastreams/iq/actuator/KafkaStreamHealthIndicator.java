@@ -1,4 +1,4 @@
-package com.fdelsert.interactivequeries.actuator;
+package com.fdelsert.kafkastreams.iq.actuator;
 
 import java.util.Optional;
 
