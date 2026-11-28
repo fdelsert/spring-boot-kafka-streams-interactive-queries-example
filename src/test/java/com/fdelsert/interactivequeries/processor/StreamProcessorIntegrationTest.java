@@ -1,8 +1,8 @@
-package com.fdelsert.springbootkafkastreamsinteractivequeriesexample.processor;
+package com.fdelsert.interactivequeries.processor;
 
-import static com.fdelsert.springbootkafkastreamsinteractivequeriesexample.config.TopicConfig.INPUT_TOPIC;
-import static com.fdelsert.springbootkafkastreamsinteractivequeriesexample.config.TopicConfig.OUTPUT_TOPIC;
-import static com.fdelsert.springbootkafkastreamsinteractivequeriesexample.processor.StreamProcessor.USER_TABLE;
+import static com.fdelsert.interactivequeries.config.TopicConfig.INPUT_TOPIC;
+import static com.fdelsert.interactivequeries.config.TopicConfig.OUTPUT_TOPIC;
+import static com.fdelsert.interactivequeries.processor.StreamProcessor.USER_TABLE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import com.fdelsert.springbootkafkastreamsinteractivequeriesexample.TestcontainersConfiguration;
+import com.fdelsert.interactivequeries.TestcontainersConfiguration;
 import example.avro.User;
 import io.confluent.kafka.serializers.AbstractKafkaSchemaSerDeConfig;
 import io.confluent.kafka.streams.serdes.avro.SpecificAvroSerde;

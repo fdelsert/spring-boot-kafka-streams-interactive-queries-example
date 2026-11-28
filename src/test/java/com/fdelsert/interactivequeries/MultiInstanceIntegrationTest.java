@@ -1,6 +1,6 @@
-package com.fdelsert.springbootkafkastreamsinteractivequeriesexample;
+package com.fdelsert.interactivequeries;
 
-import static com.fdelsert.springbootkafkastreamsinteractivequeriesexample.config.TopicConfig.INPUT_TOPIC;
+import static com.fdelsert.interactivequeries.config.TopicConfig.INPUT_TOPIC;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
@@ -170,7 +170,7 @@ class MultiInstanceIntegrationTest {
     }
 
     private static ConfigurableApplicationContext startInstance(int port) throws Exception {
-        return new SpringApplicationBuilder(SpringBootKafkaStreamsInteractiveQueriesExampleApplication.class).run(
+        return new SpringApplicationBuilder(InteractiveQueriesApplication.class).run(
                 "--server.port=" + port,
                 "--spring.kafka.bootstrap-servers=" + kafka.getBootstrapServers(),
                 "--spring.kafka.streams.application-id=multi-instance-it",

@@ -1,4 +1,4 @@
-package com.fdelsert.springbootkafkastreamsinteractivequeriesexample.controller;
+package com.fdelsert.interactivequeries.controller;
 
 import org.apache.kafka.streams.errors.InvalidStateStoreException;
 import org.apache.kafka.streams.errors.UnknownStateStoreException;

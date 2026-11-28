@@ -1,12 +1,12 @@
-package com.fdelsert.springbootkafkastreamsinteractivequeriesexample.processor;
+package com.fdelsert.interactivequeries.processor;
 
 import example.avro.User;
 import org.apache.kafka.streams.StreamsBuilder;
 import org.apache.kafka.streams.kstream.Materialized;
 import org.springframework.stereotype.Component;
 
-import static com.fdelsert.springbootkafkastreamsinteractivequeriesexample.config.TopicConfig.INPUT_TOPIC;
-import static com.fdelsert.springbootkafkastreamsinteractivequeriesexample.config.TopicConfig.OUTPUT_TOPIC;
+import static com.fdelsert.interactivequeries.config.TopicConfig.INPUT_TOPIC;
+import static com.fdelsert.interactivequeries.config.TopicConfig.OUTPUT_TOPIC;
 
 @Component
 public class StreamProcessor {

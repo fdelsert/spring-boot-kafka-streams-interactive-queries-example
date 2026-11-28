@@ -1,4 +1,4 @@
-package com.fdelsert.springbootkafkastreamsinteractivequeriesexample.actuator;
+package com.fdelsert.interactivequeries.actuator;
 
 import java.util.Optional;
 

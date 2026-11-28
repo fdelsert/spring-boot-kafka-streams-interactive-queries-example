@@ -1,12 +1,12 @@
-package com.fdelsert.springbootkafkastreamsinteractivequeriesexample.controller;
+package com.fdelsert.interactivequeries.controller;
 
 import static org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE;
 
 import java.util.List;
 
-import com.fdelsert.springbootkafkastreamsinteractivequeriesexample.services.HostStoreInfo;
-import com.fdelsert.springbootkafkastreamsinteractivequeriesexample.services.MetadataService;
-import com.fdelsert.springbootkafkastreamsinteractivequeriesexample.services.StateStoreQueryService;
+import com.fdelsert.interactivequeries.services.HostStoreInfo;
+import com.fdelsert.interactivequeries.services.MetadataService;
+import com.fdelsert.interactivequeries.services.StateStoreQueryService;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

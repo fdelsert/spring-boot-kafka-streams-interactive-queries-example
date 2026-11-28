@@ -1,4 +1,4 @@
-package com.fdelsert.springbootkafkastreamsinteractivequeriesexample.avro;
+package com.fdelsert.interactivequeries.avro;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

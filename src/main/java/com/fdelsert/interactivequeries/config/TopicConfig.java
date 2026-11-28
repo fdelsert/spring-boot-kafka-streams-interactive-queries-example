@@ -1,4 +1,4 @@
-package com.fdelsert.springbootkafkastreamsinteractivequeriesexample.config;
+package com.fdelsert.interactivequeries.config;
 
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.beans.factory.annotation.Value;

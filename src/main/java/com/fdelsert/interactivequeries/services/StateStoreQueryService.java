@@ -1,4 +1,4 @@
-package com.fdelsert.springbootkafkastreamsinteractivequeriesexample.services;
+package com.fdelsert.interactivequeries.services;
 
 import static org.apache.kafka.streams.StoreQueryParameters.fromNameAndType;
 import static org.springframework.http.HttpStatus.NOT_FOUND;
@@ -13,8 +13,8 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
-import com.fdelsert.springbootkafkastreamsinteractivequeriesexample.avro.AvroJsonConverter;
-import com.fdelsert.springbootkafkastreamsinteractivequeriesexample.controller.KeyValueRecord;
+import com.fdelsert.interactivequeries.avro.AvroJsonConverter;
+import com.fdelsert.interactivequeries.controller.KeyValueRecord;
 import org.apache.avro.generic.GenericRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.apache.kafka.streams.KafkaStreams;

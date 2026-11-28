@@ -1,4 +1,4 @@
-package com.fdelsert.springbootkafkastreamsinteractivequeriesexample.avro;
+package com.fdelsert.interactivequeries.avro;
 
 import java.nio.ByteBuffer;
 import java.util.Base64;

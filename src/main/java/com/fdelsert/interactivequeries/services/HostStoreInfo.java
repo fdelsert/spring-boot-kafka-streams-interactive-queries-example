@@ -1,4 +1,4 @@
-package com.fdelsert.springbootkafkastreamsinteractivequeriesexample.services;
+package com.fdelsert.interactivequeries.services;
 
 import java.util.Set;
 
