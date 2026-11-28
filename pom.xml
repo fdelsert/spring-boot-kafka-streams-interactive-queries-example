@@ -5,16 +5,18 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.0.5</version>
+		<version>4.2.0</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
-	<groupId>com.example</groupId>
+	<groupId>com.fdelsert</groupId>
 	<artifactId>spring-boot-kafka-streams-interactive-queries-example</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>spring-boot-kafka-streams-interactive-queries-example</name>
-	<description>Demo project for Spring Boot</description>
+	<description>Kafka Streams Interactive Queries showcase with Spring Boot</description>
 	<properties>
-		<java.version>21</java.version>
+		<java.version>25</java.version>
+		<confluent.version>8.4.1</confluent.version>
+		<avro.version>1.12.2</avro.version>
 	</properties>
 	<repositories>
 		<repository>
@@ -42,12 +44,7 @@
 		<dependency>
 			<groupId>io.confluent</groupId>
 			<artifactId>kafka-streams-avro-serde</artifactId>
-			<version>8.1.0</version>
-		</dependency>
-		<dependency>
-			<groupId>com.fasterxml.jackson.dataformat</groupId>
-			<artifactId>jackson-dataformat-avro</artifactId>
-			<version>2.18.2</version>
+			<version>${confluent.version}</version>
 		</dependency>
 
 		<dependency>
@@ -58,6 +55,11 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-testcontainers</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
@@ -81,7 +83,7 @@
 			<plugin>
 				<groupId>org.apache.avro</groupId>
 				<artifactId>avro-maven-plugin</artifactId>
-				<version>1.11.3</version>
+				<version>${avro.version}</version>
 				<executions>
 					<execution>
 						<phase>generate-sources</phase>
@@ -96,7 +98,7 @@
 							<optionalGettersForNullableFieldsOnly>true</optionalGettersForNullableFieldsOnly>
 							<fieldVisibility>PRIVATE</fieldVisibility>
 							<includes>
-								<include>**/*.asvc</include>
+								<include>**/*.avsc</include>
 							</includes>
 						</configuration>
 					</execution>

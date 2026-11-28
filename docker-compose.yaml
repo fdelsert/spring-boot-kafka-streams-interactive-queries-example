@@ -1,12 +1,11 @@
 services:
   kafka:
-    image: confluentinc/cp-kafka:8.1.0
+    image: confluentinc/cp-kafka:8.4.1
     container_name: kafka
     ports:
       - "9092:9092"
     environment:
       CLUSTER_ID: "7c1MSI4mSliXqtqYGLxVMg"
-      KAFKA_BROKER_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_NODE_ID: 1
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
@@ -16,6 +15,8 @@ services:
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
     networks:
       - kafka-network
@@ -26,7 +27,7 @@ services:
       retries: 5
 
   karapace-registry:
-    image: ghcr.io/aiven-open/karapace:6.1.3
+    image: ghcr.io/aiven-open/karapace:6.2.4
     container_name: karapace-registry
     entrypoint:
       - python3
@@ -57,6 +58,39 @@ services:
       timeout: 10s
       retries: 5
 
+  # Two instances of the application (profile "app"): the user-table state store is split between them,
+  # and each instance transparently routes or fans out queries to the other one.
+  #   docker compose --profile app up -d --build
+  app-1: &app
+    profiles: ["app"]
+    build: .
+    image: kafka-streams-interactive-queries-example
+    container_name: app-1
+    depends_on:
+      kafka:
+        condition: service_healthy
+      karapace-registry:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SCHEMA_REGISTRY_URL: http://karapace-registry:8081
+      HOST_NAME: app-1
+    networks:
+      - kafka-network
+
+  app-2:
+    <<: *app
+    container_name: app-2
+    ports:
+      - "8082:8080"
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SCHEMA_REGISTRY_URL: http://karapace-registry:8081
+      HOST_NAME: app-2
+
 networks:
   kafka-network:
+    name: kafka-network
     driver: bridge

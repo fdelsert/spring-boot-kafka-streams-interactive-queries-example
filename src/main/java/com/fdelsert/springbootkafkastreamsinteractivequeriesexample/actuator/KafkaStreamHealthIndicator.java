@@ -25,12 +25,11 @@ public class KafkaStreamHealthIndicator implements HealthIndicator {
                         .orElse(KafkaStreams.State.NOT_RUNNING);
 
         // CREATED, RUNNING or REBALANCING
-        if (kafkaStreamsState == KafkaStreams.State.CREATED
-                || kafkaStreamsState.isRunningOrRebalancing()) {
-            return Health.up().build();
-        }
+        boolean up = kafkaStreamsState == KafkaStreams.State.CREATED || kafkaStreamsState.isRunningOrRebalancing();
 
-        // ERROR, NOT_RUNNING, PENDING_SHUTDOWN,
-        return Health.down().withDetail("state", kafkaStreamsState.name()).build();
+        // otherwise ERROR, NOT_RUNNING, PENDING_SHUTDOWN, PENDING_ERROR
+        return (up ? Health.up() : Health.down())
+                .withDetail("state", kafkaStreamsState.name())
+                .build();
     }
 }

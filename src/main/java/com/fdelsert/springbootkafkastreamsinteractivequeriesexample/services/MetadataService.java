@@ -7,12 +7,13 @@ import java.util.Optional;
 
 import org.apache.kafka.common.serialization.Serializer;
 import org.apache.kafka.streams.KafkaStreams;
+import org.apache.kafka.streams.KeyQueryMetadata;
 import org.apache.kafka.streams.StreamsMetadata;
 import org.springframework.kafka.config.StreamsBuilderFactoryBean;
 import org.springframework.stereotype.Service;
 
 /**
- * Looks up StreamsMetadata from KafkaStreams and converts the results into Beans that can be JSON
+ * Looks up StreamsMetadata from KafkaStreams and converts the results into records that can be JSON
  * serialized.
  */
 @Service
@@ -25,49 +26,51 @@ public class MetadataService {
     }
 
     /**
-     * Get the metadata for all of the instances of this Kafka Streams application
+     * Get the metadata for all of the instances of this Kafka Streams application.
      *
-     * @return Optional list of {@link HostStoreInfo}
+     * @return list of {@link HostStoreInfo}, empty if Kafka Streams hasn't been started
      */
     public Optional<List<HostStoreInfo>> streamsMetadata() {
-        // Get metadata for all of the instances of this Kafka Streams application
-        return Optional.ofNullable(streamsBuilderFactoryBean.getKafkaStreams())
+        return kafkaStreams()
                 .map(KafkaStreams::metadataForAllStreamsClients)
                 .map(this::mapInstancesToHostStoreInfo);
     }
 
     /**
-     * Get the metadata for all instances of this Kafka Streams application that currently has the
+     * Get the metadata for all instances of this Kafka Streams application that currently host the
      * provided store.
      *
-     * @param store The store to locate
-     * @return Optional list of {@link HostStoreInfo}
+     * @param store the store to locate
+     * @return list of {@link HostStoreInfo}, empty if Kafka Streams hasn't been started
      */
     public Optional<List<HostStoreInfo>> streamsMetadataForStore(final String store) {
-        // Get metadata for all of the instances of this Kafka Streams application hosting the store
-        return Optional.ofNullable(streamsBuilderFactoryBean.getKafkaStreams())
+        return kafkaStreams()
                 .map(ks -> ks.streamsMetadataForStore(store))
                 .map(this::mapInstancesToHostStoreInfo);
     }
 
     /**
-     * Find the metadata for the instance of this Kafka Streams Application that has the given store
-     * and would have the given key if it exists.
+     * Find the instance of this Kafka Streams application that hosts the active partition the given
+     * key belongs to (whether or not the key exists).
      *
-     * @param store Store to find
-     * @param key   The key to find
-     * @return {@link HostStoreInfo}
+     * @param store the store to look in
+     * @param key   the key to locate
+     * @return the {@link HostStoreInfo}, empty if Kafka Streams hasn't been started or if the metadata is not
+     * available (unknown store, rebalancing in progress)
      */
     public <K> Optional<HostStoreInfo> streamsMetadataForStoreAndKey(
             final String store, final K key, final Serializer<K> serializer) {
-        // Get metadata for the instances of this Kafka Streams application hosting the store and
-        // potentially the value for key
-        return Optional.ofNullable(streamsBuilderFactoryBean.getKafkaStreams())
+        return kafkaStreams()
                 .map(ks -> ks.queryMetadataForKey(store, key, serializer))
+                .filter(metadata -> !KeyQueryMetadata.NOT_AVAILABLE.equals(metadata))
                 .map(metadata -> new HostStoreInfo(
                         metadata.activeHost().host(),
                         metadata.activeHost().port(),
                         Collections.singleton(store)));
+    }
+
+    private Optional<KafkaStreams> kafkaStreams() {
+        return Optional.ofNullable(streamsBuilderFactoryBean.getKafkaStreams());
     }
 
     private List<HostStoreInfo> mapInstancesToHostStoreInfo(
