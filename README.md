@@ -38,6 +38,12 @@ instance knows who holds what and can answer any query:
 - a **single key** lookup is routed to the instance that owns the key's partition,
 - an **all / range** query is fanned out to every instance hosting the store, and the results are merged and sorted by key.
 
+Each partition also has a **standby replica** on another instance (`num.standby.replicas=1`): a copy of the state
+kept up to date in the background from the changelog topic. If the instance owning a key can't be reached (a pod
+being restarted, for instance), the key lookup falls back to the standby copy, and the instance that eventually takes
+over the partition doesn't have to rebuild its state. The standby copy can be **stale**: the active instance writes
+to the changelog at each commit, so the copy lags behind by up to `commit.interval.ms` (30 s by default).
+
 ```mermaid
 flowchart LR
     client([curl])
@@ -70,7 +76,8 @@ flowchart LR
 | `GET /state/instance/{store}/{key}` | Instance that owns (or would own) the key |
 | `GET /actuator/health` | Health, including the Kafka Streams state |
 
-Add `?localOnly=true` to the `all` and `range` endpoints to get only the data held by the instance you call.
+Add `?localOnly=true` to get only the data held by the instance you call, without routing (this is what instances
+use to query each other). For a single key, the local copy can be the active one or a standby one.
 
 Errors are returned as [RFC 9457 problem details](https://www.rfc-editor.org/rfc/rfc9457):
 
@@ -117,6 +124,7 @@ The application is configured through environment variables:
 | `SCHEMA_REGISTRY_URL` | `http://localhost:8081` | Schema registry (Karapace) |
 | `HOST_NAME` | `localhost` | Host name other instances use to reach this one (`application.server`) |
 | `TOPIC_PARTITIONS` | `3` | Partitions of the topics created at startup |
+| `NUM_STANDBY_REPLICAS` | `1` | Standby copies of each state store partition (only used when there are several instances) |
 
 ### Produce sample data
 
@@ -209,8 +217,26 @@ curl -s 'http://localhost:8080/state/keyvalues/user-table/all?localOnly=true' | 
 curl -s 'http://localhost:8082/state/keyvalues/user-table/all?localOnly=true' | jq '.[].key'
 ```
 
-Stop one instance (`docker compose stop app-2`): after the rebalance, the remaining instance takes over all the
-partitions, rebuilds their state from the changelog topic and answers every query on its own.
+#### Failover
+
+```bash
+docker compose stop app-2
+```
+
+`app-2` is not evicted from the group right away: Kafka waits for the session timeout (45 s) in case it comes back,
+as a restarted pod would. Meanwhile:
+
+- key lookups keep working: `heidi` (held by `app-2`) is served from the standby copy on `app-1`,
+- `all` / `range` queries answer `502 Bad Gateway`: they need the active copy of every partition.
+
+After the session timeout, `app-1` takes the partitions of `app-2` over and answers every query on its own, without
+rebuilding the state thanks to its standby copies. When `app-2` comes back, it rejoins the group and a rebalance
+gives it partitions again (with [static membership](#going-further), a quick restart wouldn't even trigger a
+rebalance).
+
+```bash
+docker compose start app-2
+```
 
 ## Tests
 
@@ -221,6 +247,10 @@ partitions, rebuilds their state from the changelog topic and answers every quer
 - `KafkaStreamsTest`: topology unit tests with `TopologyTestDriver` (no broker, mock schema registry).
 - `StreamProcessorIntegrationTest`: end-to-end tests with a real Kafka broker started by Testcontainers
   (Docker required), a mock schema registry and the REST API called through MockMvc.
+- `MultiInstanceIntegrationTest`: the heart of the demo. Two instances of the application run against the same
+  broker: the test checks that the state store is split between them, that every key can be read from either
+  instance, that `all` queries merge the data of both, and that the keys of an unreachable instance are still
+  served from the standby copy.
 - `AvroJsonConverterTest`: Avro to JSON conversion.
 
 ## Useful Commands
@@ -262,7 +292,18 @@ curl -s http://localhost:8080/actuator/health | jq '.components.kafkaStream'
 docker compose --profile app down
 ```
 
-## Going Further: KStreamplify
+## Going Further
+
+Some things a production setup would typically add on top of this example:
+
+- **static membership** (`group.instance.id` set to the pod name, e.g. in a StatefulSet) with a session timeout longer
+  than a restart, plus persistent volumes for the state directory: a restarted pod comes back with its partitions and
+  its state, without any rebalance;
+- `all` / `range` queries served from standby copies when an instance is unreachable, and responses flagged as stale
+  (with the lag reported by `KafkaStreams#allLocalStorePartitionLags`);
+- security between instances, and pagination of `all` / `range` queries.
+
+### KStreamplify
 
 If you are looking for a production-ready solution, consider [KStreamplify](https://github.com/michelin/kstreamplify),
 an open-source library by Michelin that integrates natively with Spring Boot and provides built-in support for Kafka

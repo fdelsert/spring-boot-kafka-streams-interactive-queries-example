@@ -60,13 +60,24 @@ public class MetadataService {
      */
     public <K> Optional<HostStoreInfo> streamsMetadataForStoreAndKey(
             final String store, final K key, final Serializer<K> serializer) {
-        return kafkaStreams()
-                .map(ks -> ks.queryMetadataForKey(store, key, serializer))
-                .filter(metadata -> !KeyQueryMetadata.NOT_AVAILABLE.equals(metadata))
+        return keyQueryMetadata(store, key, serializer)
                 .map(metadata -> new HostStoreInfo(
                         metadata.activeHost().host(),
                         metadata.activeHost().port(),
                         Collections.singleton(store)));
+    }
+
+    /**
+     * Raw Kafka Streams metadata for a key: partition, active host and standby hosts.
+     *
+     * @return empty if Kafka Streams hasn't been started or if the metadata is not available (unknown store,
+     * rebalancing in progress)
+     */
+    public <K> Optional<KeyQueryMetadata> keyQueryMetadata(
+            final String store, final K key, final Serializer<K> serializer) {
+        return kafkaStreams()
+                .map(ks -> ks.queryMetadataForKey(store, key, serializer))
+                .filter(metadata -> !KeyQueryMetadata.NOT_AVAILABLE.equals(metadata));
     }
 
     private Optional<KafkaStreams> kafkaStreams() {

@@ -11,6 +11,9 @@ spring:
         schema.registry.url: ${SCHEMA_REGISTRY_URL:http://localhost:8081}
         default.key.serde: org.apache.kafka.common.serialization.Serdes$StringSerde
         default.value.serde: io.confluent.kafka.streams.serdes.avro.SpecificAvroSerde
+        # each partition of the state store is also kept up to date on another instance (when there is one):
+        # failover doesn't need to rebuild the state, and reads can be served from that copy meanwhile
+        num.standby.replicas: ${NUM_STANDBY_REPLICAS:1}
   mvc:
     problemdetails:
       enabled: true

@@ -35,10 +35,15 @@ public class StateStoreController {
 
     /**
      * Get a key-value pair from a key-value store, whichever instance holds it.
+     *
+     * @param localOnly answer from the copy (active or standby) held by the instance receiving the request
      */
     @GetMapping("/keyvalue/{storeName}/{key}")
-    public KeyValueRecord byKey(@PathVariable String storeName, @PathVariable String key) {
-        return queryService.byKey(storeName, key);
+    public KeyValueRecord byKey(
+            @PathVariable String storeName,
+            @PathVariable String key,
+            @RequestParam(defaultValue = "false") boolean localOnly) {
+        return queryService.byKey(storeName, key, localOnly);
     }
 
     /**

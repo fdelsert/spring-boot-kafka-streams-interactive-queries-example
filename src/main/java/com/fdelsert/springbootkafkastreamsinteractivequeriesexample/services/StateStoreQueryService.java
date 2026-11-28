@@ -18,16 +18,22 @@ import com.fdelsert.springbootkafkastreamsinteractivequeriesexample.controller.K
 import org.apache.avro.generic.GenericRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.apache.kafka.streams.KafkaStreams;
+import org.apache.kafka.streams.KeyQueryMetadata;
 import org.apache.kafka.streams.KeyValue;
+import org.apache.kafka.streams.StoreQueryParameters;
+import org.apache.kafka.streams.errors.InvalidStateStoreException;
 import org.apache.kafka.streams.state.HostInfo;
 import org.apache.kafka.streams.state.KeyValueIterator;
 import org.apache.kafka.streams.state.QueryableStoreTypes;
 import org.apache.kafka.streams.state.ReadOnlyKeyValueStore;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.kafka.config.StreamsBuilderFactoryBean;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -35,12 +41,13 @@ import org.springframework.web.server.ResponseStatusException;
  * Queries a key-value state store, wherever its data lives.
  * <p>
  * The store is partitioned like its input topic: each application instance only holds the partitions it is
- * assigned. A single-key lookup is therefore routed to the instance owning the key, and "all"/"range" queries
- * are fanned out to every instance hosting the store, then merged.
+ * assigned (plus standby copies of other partitions). A single-key lookup is therefore routed to the instance owning
+ * the key, and "all"/"range" queries are fanned out to every instance hosting the store, then merged.
  */
 @Service
 public class StateStoreQueryService {
 
+    private static final Logger log = LoggerFactory.getLogger(StateStoreQueryService.class);
     private static final Duration REMOTE_TIMEOUT = Duration.ofSeconds(5);
     private static final ParameterizedTypeReference<List<KeyValueRecord>> KEY_VALUE_LIST = new ParameterizedTypeReference<>() {
     };
@@ -64,21 +71,51 @@ public class StateStoreQueryService {
     }
 
     /**
-     * Get a single key, from this instance or from the instance that owns it.
+     * Get a single key, from the instance that owns it (active host). If that instance is unreachable (crashed,
+     * stopped, rebalance not completed yet), fall back to the instances keeping a standby copy of the key's
+     * partition: the value may then be slightly stale.
+     *
+     * @param localOnly {@code true} to answer from this instance's own copy (active or standby) without routing
      */
-    public KeyValueRecord byKey(String storeName, String key) {
-        HostStoreInfo owner = metadataService.streamsMetadataForStoreAndKey(storeName, key, new StringSerializer())
+    public KeyValueRecord byKey(String storeName, String key, boolean localOnly) {
+        if (localOnly) {
+            return localGet(storeName, key, localParameters(storeName).enableStaleStores());
+        }
+
+        KeyQueryMetadata metadata = metadataService.keyQueryMetadata(storeName, key, new StringSerializer())
                 .orElseThrow(() -> new ResponseStatusException(SERVICE_UNAVAILABLE,
                         "Metadata not available for store '" + storeName + "' (unknown store or rebalancing in progress)."));
 
-        if (!isThisHost(owner)) {
-            return restClient.get()
-                    .uri("http://{host}:{port}/state/keyvalue/{store}/{key}", owner.host(), owner.port(), storeName, key)
-                    .retrieve()
-                    .body(KeyValueRecord.class);
-        }
+        List<HostInfo> candidates = new ArrayList<>();
+        candidates.add(metadata.activeHost());
+        candidates.addAll(metadata.standbyHosts());
 
-        GenericRecord value = localStore(storeName).get(key);
+        RuntimeException lastFailure = null;
+        for (HostInfo host : candidates) {
+            try {
+                return host.equals(thisHost)
+                        ? localGet(storeName, key,
+                                localParameters(storeName).enableStaleStores().withPartition(metadata.partition()))
+                        : remoteGet(host, storeName, key);
+            } catch (ResourceAccessException | InvalidStateStoreException e) {
+                // this copy can't be read right now (instance unreachable, store not queryable): try the next one
+                log.warn("Cannot read key '{}' from {}: {}", key, host, e.getMessage());
+                lastFailure = e;
+            }
+        }
+        throw lastFailure;
+    }
+
+    private KeyValueRecord remoteGet(HostInfo host, String storeName, String key) {
+        return restClient.get()
+                .uri("http://{host}:{port}/state/keyvalue/{store}/{key}?localOnly=true", host.host(), host.port(), storeName, key)
+                .retrieve()
+                .body(KeyValueRecord.class);
+    }
+
+    private KeyValueRecord localGet(
+            String storeName, String key, StoreQueryParameters<ReadOnlyKeyValueStore<String, GenericRecord>> parameters) {
+        GenericRecord value = kafkaStreams().store(parameters).get(key);
         if (value == null) {
             throw new ResponseStatusException(NOT_FOUND, "Key '" + key + "' not found.");
         }
@@ -160,7 +197,11 @@ public class StateStoreQueryService {
      * (mapped to an HTTP error) if the store is unknown or not queryable yet, e.g. during a rebalance.
      */
     private ReadOnlyKeyValueStore<String, GenericRecord> localStore(String storeName) {
-        return kafkaStreams().store(fromNameAndType(storeName, QueryableStoreTypes.keyValueStore()));
+        return kafkaStreams().store(localParameters(storeName));
+    }
+
+    private static StoreQueryParameters<ReadOnlyKeyValueStore<String, GenericRecord>> localParameters(String storeName) {
+        return fromNameAndType(storeName, QueryableStoreTypes.keyValueStore());
     }
 
     private KafkaStreams kafkaStreams() {
